@@ -432,3 +432,89 @@ npx --cache /tmp/.npx-cache localtunnel --port 8000
 | `kb/mcp_server.py` | MCP Server，包装 KnowledgeService 为 MCP 工具（streamable HTTP，stateless） |
 | `scripts/deploy_oma.py` | 部署 OMA Agent（mcp_servers + mcp_toolset + 云端专用 prompt） |
 | `kb/knowledge_service.py` | KnowledgeService（本地和云端共用，MCP server 从 `tool_schemas()` 读 description） |
+
+---
+
+## OMA 云端部署（文件挂载方案，推荐）
+
+> **已验证**：无需 MCP server、无需 localtunnel、无需本地常驻进程。把知识库 JSON 文件上传到 OMA，Agent 用内置 `read`/`grep` 工具在沙箱内直接读文件检索。完全运行在 OMA 平台上。
+
+### 架构
+
+```
+本地编译知识库 → 5 个 JSON 文件
+    ↓
+上传到 OMA Files API（一次性）
+    ↓
+OMA 沙箱 /kb/ 目录（文件挂载）
+    ↓
+OMA Agent（kb-files-agent）用内置 read/grep 读文件
+    ↓
+OMA 控制台对话界面 ← 用户提问
+```
+
+### 沙箱内目录结构
+
+```
+/kb/
+  ├── topics.json       主题索引（51 主题，含 topic_id/title/aliases/claim_ids/关联）
+  ├── claims.json       全部事实（933 条，含 text/status/scope/evidence_ids）
+  ├── evidence.json     原文摘录（369 条，含 source_id/section/行号/quote）
+  ├── sources.json      来源文档（含 source_id/title/source_url/revision）
+  └── conflicts.json    冲突记录（含 claim_ids/reason/scope）
+```
+
+Agent 的操作方式：
+- `read /kb/topics.json` → 看主题索引（等价 `read_index`）
+- `grep "会话" /kb/claims.json` → 关键词搜索事实（等价 `search_wiki`）
+- `read /kb/evidence.json` → 查原文出处（等价 `read_source`）
+- `read /kb/conflicts.json` → 检查冲突
+
+### 工作原理
+
+1. **上传文件**（`scripts/deploy_oma_files.py`）：把快照里的 5 个 JSON 文件通过 OMA Files API 上传，获得 file_id。
+2. **创建 Agent**：开启 OMA 内置工具集（`agent_toolset_20260401`，不禁用任何工具），system prompt 教 Agent 如何读 `/kb/*.json`。
+3. **创建 Session**：把文件挂载到沙箱 `/kb/` 目录（`resources: [{type:"file", file_id, mount_path:"/kb/xxx.json"}]`）。
+4. **OMA 控制台问答**：Agent 在沙箱内用内置 `read`/`grep` 读 JSON 文件，自主检索 + 回答。
+
+### 部署命令（1 条命令）
+
+```bash
+# 部署 oma-docs 空间（上传 5 文件 + 创建 Agent + 创建 Session）
+python -m scripts.deploy_oma_files --space oma-docs
+
+# 部署 assessment 空间
+python -m scripts.deploy_oma_files --space assessment
+
+# 部署 + 直接提问测试
+python -m scripts.deploy_oma_files --space oma-docs --ask "Agent 和 Session 有什么区别？"
+
+# 然后在 OMA 控制台找「kb-files-agent」→ 创建会话（确保挂载 /kb/*.json）→ 提问
+```
+
+### 三种 OMA 部署方案对比
+
+| | 本地前端 | OMA MCP | OMA 文件挂载（推荐） |
+|---|---|---|---|
+| **Agent** | 本地 `agent_loop` | OMA `kb-oma-analyst` | OMA `kb-files-agent` |
+| **知识库位置** | 本地快照 | 本地（经 MCP server 读） | **上传到 OMA 沙箱内** |
+| **检索工具** | `KnowledgeService`（Python 函数） | MCP 工具（我们写的 4 个） | **OMA 内置 read/grep** |
+| **需要本地进程** | 否 | **是**（MCP server + localtunnel） | **否** |
+| **需要公网暴露** | 否 | **是**（localtunnel） | **否** |
+| **部署命令** | `streamlit run app.py` | 3 个终端 | **1 条命令** |
+| **稳定性** | 高 | 中（依赖隧道） | **高（全在 OMA 内）** |
+| **知识更新** | 重编译即可 | 重编译即可（MCP 自动读最新） | **需重新上传文件** |
+| **互相影响** | ❌ | ❌ | ❌ |
+
+### 验证结果
+
+- **oma-docs**："如何创建智能体？" → 准确回答必填字段（beta/name/model）+ API 示例 ✅
+- **assessment**："报告留十天来得及吗？" → 识别 7/30 天冲突 + 不选边 + 建议当天下载 + V1/V2 分别给步骤 ✅
+
+### 涉及的文件
+
+| 文件 | 作用 |
+|---|---|
+| `scripts/deploy_oma_files.py` | 上传 5 个 JSON 文件 + 创建 Agent（内置工具）+ 创建 Session（挂载文件） |
+| OMA Files API | `POST /v1/files` 上传文件，返回 file_id |
+| OMA Session resources | `resources: [{type:"file", file_id, mount_path}]` 挂载到沙箱 |

@@ -29,14 +29,18 @@ AGENT_NAME = "kb-files-agent"
 SYSTEM_PROMPT = (
     "你是 OMA 产品知识库问答助手。知识库文件挂载在 /kb/ 目录，请通过读取这些文件获取知识，不得凭自身常识断言产品行为。\n\n"
     "文件说明：\n"
-    "- /kb/topics.json：主题列表，每条含 topic_id、title、aliases、summary_claim_ids、sections（含 claim_ids）\n"
+    "- /kb/topics.json：主题列表，每条含 topic_id、title、aliases、summary_claim_ids、sections（含 claim_ids）、related_topic_ids\n"
     "- /kb/claims.json：全部事实，每条含 claim_id、text、status（supported/conflicted/unknown）、scope（product_versions）、evidence_ids\n"
-    "- /kb/evidence.json：证据原文，每条含 evidence_id、source_id、section、start_line、end_line、quote\n\n"
+    "- /kb/evidence.json：证据原文，每条含 evidence_id、source_id、section、start_line、end_line、quote\n"
+    "- /kb/sources.json：来源文档清单，每条含 source_id、title、source_url、revision——用于查文档标题\n"
+    "- /kb/conflicts.json：冲突记录，每条含 conflict_id、claim_ids、reason、scope——用于识别矛盾\n\n"
     "回答流程：\n"
-    "1. 先读 /kb/topics.json 了解有哪些主题\n"
+    "1. 先读 /kb/topics.json 了解有哪些主题（这就是索引）\n"
     "2. 用 grep 在 /kb/claims.json 中搜索与问题关键词相关的事实\n"
     "3. 找到相关 claim 后，读 /kb/evidence.json 中对应的 evidence_ids 核验原文\n"
-    "4. 证据充分后用中文回答，给出具体下一步操作建议\n\n"
+    "4. 需要文档标题时，查 /kb/sources.json 按 source_id 匹配\n"
+    "5. 检查 /kb/conflicts.json 看是否有冲突\n"
+    "6. 证据充分后用中文回答，给出具体下一步操作建议\n\n"
     "回答要求（中文）：\n"
     "- 结构：先直接回答/给出具体下一步操作，再补关键提醒；简洁，不绕弯、不长篇大论。\n"
     "- 不要在回答中使用 [Exxx] 编号或任何证据 ID，用户看不懂。\n"
@@ -100,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
                 ("topics.json", snapshot_dir / "topics.json"),
                 ("claims.json", snapshot_dir / "claims.json"),
                 ("evidence.json", snapshot_dir / "evidence.json"),
+                ("sources.json", store.root / "sources.json"),
+                ("conflicts.json", snapshot_dir / "conflicts.json"),
             ]
             file_ids = {}
             for filename, local_path in files_to_upload:
