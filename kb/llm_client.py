@@ -248,36 +248,39 @@ class LLMClient:
                     return _safe_json(inp) or {}
             return _safe_json(res.get("content_text", "")) or _first_json(res.get("content_text", ""))
 
-        # 1) forced tool_choice（pro 等支持；flash 等会 400）
+        # 1) forced tool_choice —— 改用流式绕开网关 15 秒非流式超时
         try:
-            res = self.chat_turn(
+            so: dict[str, Any] = {}
+            list(self.stream_chat(
                 messages=[{"role": "user", "content": user}],
                 system=system, tools=tool_schema, tool_choice=forced,
-                max_tokens=max_tokens, temperature=0.1,
-            )
-            out = _extract(res)
+                max_tokens=max_tokens, temperature=0.1, out=so,
+            ))
+            out = _extract(so)
             if out is not None:
                 return out
         except LLMError as exc:
             log.info("forced tool_choice 不支持(%s)，改用 auto", str(exc)[:80])
-        # 2) auto tool_choice（flash 等）；用提示词引导走工具
+        # 2) auto tool_choice（flash 等）；流式
         try:
-            res = self.chat_turn(
+            so2: dict[str, Any] = {}
+            list(self.stream_chat(
                 messages=[{"role": "user", "content": user + "\n\n（请通过 record_result 工具输出结构化结果）"}],
                 system=system, tools=tool_schema, tool_choice=auto,
-                max_tokens=max_tokens, temperature=0.1,
-            )
-            out = _extract(res)
+                max_tokens=max_tokens, temperature=0.1, out=so2,
+            ))
+            out = _extract(so2)
             if out is not None:
                 return out
         except LLMError as exc:
             log.warning("auto tool_use 失败，回退 JSON-in-text: %s", str(exc)[:80])
-        # 3) 最后兜底：纯文本 JSON
-        res = self.chat_turn(
+        # 3) 最后兜底：纯文本 JSON（流式）
+        so3: dict[str, Any] = {}
+        list(self.stream_chat(
             messages=[{"role": "user", "content": system + "\n\nSchema:\n" + json.dumps(schema, ensure_ascii=False) + "\n\n" + user + "\n\n严格只输出符合 schema 的 JSON。"}],
-            max_tokens=max_tokens, temperature=0.1,
-        )
-        return _safe_json(res.get("content_text", "")) or _first_json(res.get("content_text", "")) or {}
+            max_tokens=max_tokens, temperature=0.1, out=so3,
+        ))
+        return _safe_json(so3.get("content_text", "")) or _first_json(so3.get("content_text", "")) or {}
 
     def close(self) -> None:
         self._http.close()

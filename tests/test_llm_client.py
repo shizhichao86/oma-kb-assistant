@@ -44,7 +44,7 @@ def test_parse_anthropic_tool_use():
 
 
 class _FakeLLM(LLMClient):
-    """绕过真实 HTTP，_post 返回预设响应。"""
+    """绕过真实 HTTP，_post 返回预设响应；stream_chat 也走 _post。"""
 
     def __init__(self, protocol: str, responses):
         self.protocol = protocol
@@ -59,7 +59,17 @@ class _FakeLLM(LLMClient):
     def _post(self, path, headers, body):
         r = self._responses[min(self._n, len(self._responses) - 1)]
         self._n += 1
+        if isinstance(r, Exception):
+            raise r
         return r
+
+    def stream_chat(self, *, messages, system=None, tools=None, tool_choice=None,
+                    model=None, max_tokens=4096, temperature=None, frequency_penalty=None, out=None):
+        """fake stream: 调 _post 拿结果，写入 out，yield 空（complete 只读 out 不消费 yield）。"""
+        out = out if out is not None else {}
+        res = _parse_openai(self._post("/chat/completions", {}, {}))
+        out.update(res)
+        yield ""
 
 
 def test_complete_openai_tool_use():
@@ -75,20 +85,12 @@ def test_complete_openai_tool_use():
 
 def test_complete_json_fallback():
     schema = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]}
-    # 第一次 tool_use 报错（_post 抛 LLMError），第二次返回纯文本 JSON
     from kb.llm_client import LLMError
     responses = [
         LLMError(400, "no tools"),
+        LLMError(400, "no tools"),
         {"choices": [{"finish_reason": "stop", "message": {"content": '```json\n{"x": "v"}\n```'}}]},
     ]
-
-    class C(_FakeLLM):
-        def _post(self, path, headers, body):
-            r = responses[self._n]
-            self._n += 1
-            if isinstance(r, LLMError):
-                raise r
-            return r
-
-    out = C("openai", []).complete(system="s", user="u", schema=schema)
+    c = _FakeLLM("openai", responses)
+    out = c.complete(system="s", user="u", schema=schema)
     assert out == {"x": "v"}

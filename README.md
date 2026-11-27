@@ -518,3 +518,114 @@ python -m scripts.deploy_oma_files --space oma-docs --ask "Agent 和 Session 有
 | `scripts/deploy_oma_files.py` | 上传 5 个 JSON 文件 + 创建 Agent（内置工具）+ 创建 Session（挂载文件） |
 | OMA Files API | `POST /v1/files` 上传文件，返回 file_id |
 | OMA Session resources | `resources: [{type:"file", file_id, mount_path}]` 挂载到沙箱 |
+
+---
+
+## OMA 云端建库（Builder 脚本在沙箱执行）
+
+> **已验证**：把我们的 Python 编译脚本（`kb/` + `scripts/build.py`）打包上传到 OMA 沙箱，Agent 用内置 `bash` 工具执行脚本，在沙箱内完成完整的 Extract→Analyze→Organize→Publish 编译流程。与本地编译完全相同的代码、提示词和校验。
+
+### 架构
+
+```
+本地打包 builder.zip（kb/ + scripts/ + requirements.txt）
+本地打包 docs.zip（源 MDX 文档）
+    ↓
+上传到 OMA Files API
+    ↓
+OMA 沙箱（Agent 用 bash 执行）
+  ├── unzip builder.zip + docs.zip
+  ├── pip install -r requirements.txt
+  ├── 写 .env（LLM_BASE_URL / LLM_API_KEY / LLM_BUILDER_MODEL）
+  └── python -m scripts.build --space oma-docs --source docs --limit 5 --compile
+        ↓
+      我们的编译脚本在沙箱里跑：
+        Loader（Python 切分 MDX）
+        → Extractor（LLM 调 narrows-gateway，流式模式）
+        → Analyzer（找冲突 + unknown 降级）
+        → Organizer（归并主题）
+        → Publish（Python 校验 + 写 JSON 快照）
+        ↓
+      产出：claims.json / topics.json / evidence.json / conflicts.json
+      写在沙箱 /workspace/builder/data/oma-docs/snapshots/KB-001/
+```
+
+### 工作原理
+
+1. **本地打包**：把 `kb/` 目录 + `scripts/` + `requirements.txt` 打成 `builder.zip`，把源文档打成 `docs.zip`。
+2. **上传到 OMA**：通过 Files API 上传两个 zip，获得 file_id。
+3. **创建 Builder Agent**：开启 OMA 内置工具集（`agent_toolset_20260401`，含 `bash`/`read`/`write`），system prompt 指示 Agent 按步骤执行编译命令。
+4. **创建 Session**：挂载 builder.zip + docs.zip 到沙箱 `/mnt/session/uploads/`。
+5. **Agent 执行 bash**：
+   ```bash
+   unzip builder.zip -d builder && unzip docs.zip -d docs
+   cd builder && pip install -r requirements.txt
+   printf 'LLM_PROTOCOL=openai\n...' > .env
+   python -m scripts.build --space oma-docs --source /workspace/docs --limit 5 --compile
+   ```
+6. **编译脚本在沙箱内运行**：Loader 读 MDX → Extractor/Analyzer/Organizer 调 narrows-gateway（LLM）→ Publish 校验并写 JSON 快照。
+7. **产出**：JSON 快照在沙箱文件系统内，可直接被同一沙箱的 Analyst Agent 读取，或下载后重新上传。
+
+### 沙箱环境验证（已实测）
+
+| 验证项 | 结果 |
+|---|---|
+| Python 版本 | ✅ 3.13.14（> 3.11 要求） |
+| pip install | ✅ 成功安装 anthropic/pydantic/httpx/json-repair |
+| 网络访问 narrows-gateway | ✅ 可达（HTTP 401 = 网络通，需要 Key） |
+| bash 工具 | ✅ Agent 可执行任意命令 |
+
+### 关键修复：流式模式绕开网关超时
+
+narrows-gateway 非流式路径有 **15 秒硬性超时**（长生成请求返回 502）。Extractor 每篇 4-8 秒在超时线内通过；Analyzer（79 条 claim 一起送）必然超 15 秒 → 502。
+
+**修复**：`kb/llm_client.py` 的 `complete()` 从非流式 `chat_turn()` 改为流式 `stream_chat()`（同文件已有实现，SSE 解析 + 工具调用增量合并）。流式路径不受 15 秒限制（实测 36 秒正常返回）。
+
+### 验证结果
+
+5 篇文档（agent-setup / budgets / cloud-sandboxes-reference / compatibility / concepts）：
+
+| 指标 | 数量 |
+|---|---|
+| claims | **80**（supported 39 / unknown 41 / conflicted 0） |
+| topics | **12** |
+| evidence | **31** |
+| conflicts | **0** |
+| validation | ✅ ok（Python 校验通过，0 问题） |
+| 编译耗时 | ~107 秒（含 5 次 Extract + Analyze + Organize） |
+
+### 部署命令
+
+```bash
+# 1. 本地打包
+zip -r /tmp/builder.zip kb/ scripts/ requirements.txt -x "*/__pycache__/*" "*.pyc"
+cd ../open-managed-agents/docs/zh && ls *.mdx | head -5 | zip -@ /tmp/docs.zip
+
+# 2. 上传到 OMA Files API
+python -c "
+import httpx
+from kb.config import get_settings
+s = get_settings()
+for name, path in [('builder.zip', '/tmp/builder.zip'), ('docs.zip', '/tmp/docs.zip')]:
+    with open(path, 'rb') as f:
+        r = httpx.post(f'{s.oma_base_url}/v1/files',
+            headers={'X-Api-Key': s.oma_api_key, 'anthropic-version': s.anthropic_version},
+            files={'file': (name, f, 'application/zip')}, timeout=60)
+    print(f'{name}: {r.json()[\"id\"]}')
+"
+
+# 3. 在 OMA 控制台创建 Builder Agent（开启 bash 工具）
+#    或用 API 创建 + Session 挂载 zip + 发送编译指令
+
+# 4. Agent 在沙箱里执行：
+#    unzip → pip install → 写 .env → python -m scripts.build --compile
+```
+
+### 涉及的文件
+
+| 文件 | 作用 |
+|---|---|
+| `kb/` + `scripts/build.py` + `requirements.txt` | 编译脚本（打包成 builder.zip 上传） |
+| `kb/llm_client.py` | `complete()` 改为流式（绕开网关 15 秒非流式超时） |
+| OMA Files API | 上传 builder.zip + docs.zip |
+| OMA Agent（bash 工具） | 执行 unzip/pip install/python build |
