@@ -1,0 +1,14 @@
+[project]
+name = "oma-kb-assistant"
+version = "0.1.0"
+description = "OMA 产品文档知识库问答助手（MVP）"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.basedpyright]
+# 轻量静态检查范围；仅本项目源码
+include = ["kb", "scripts"]

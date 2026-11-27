@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# 本地凭据与运行产物（绝不提交密钥）
+.env
+data/
+!data/.gitkeep
+
+# 系统
+.DS_Store

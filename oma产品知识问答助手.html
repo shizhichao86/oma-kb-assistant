@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMA 产品文档知识库问答助手｜双 Agent 浅色版（补充知识产出与方案对比）</title><style>
+:root{--bg:#f7f9fb;--white:#fff;--navy:#26394d;--ink:#3b4d60;--muted:#6d7e8f;--blue:#5d83a8;--blueD:#426987;--blueL:#edf3f8;--teal:#5d978d;--tealD:#3e786f;--tealL:#edf5f2;--amber:#be925b;--amberL:#f8f2e9;--red:#b96f68;--line:#e2e8ee;--pale:#f0f3f6}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;background:#e9eef2;color:var(--ink)}body{overflow:hidden}
+.deck{height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.slide{display:none;position:relative;width:min(96vw,calc(96vh * 16 / 9));aspect-ratio:16/9;background:var(--bg);border-radius:16px;box-shadow:0 18px 55px #26394d1c;padding:4.1% 4.8% 4.5%;overflow:hidden}
+.slide.active{display:block}.kicker{font-size:clamp(9px,.72vw,12px);font-weight:800;letter-spacing:.1em;color:var(--tealD);margin-bottom:1.2%}
+h1{font-size:clamp(22px,2.05vw,34px);line-height:1.28;color:var(--navy);margin:0 0 2.2%}
+h3{font-size:clamp(13px,1.12vw,18px);color:var(--navy);margin:0 0 8px}
+p{margin:0;color:var(--muted);line-height:1.55;font-size:clamp(9px,.82vw,13px)}
+.content{height:82%;display:flex;flex-direction:column;gap:2.4%;font-size:clamp(10px,.9vw,14px)}
+.grid4,.grid3,.grid2{display:grid;gap:1.5%}.grid4{grid-template-columns:repeat(4,1fr)}.grid3{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:repeat(2,1fr)}
+.card,.note,.minis article,.tools article,.takeaways article{background:#fff;border:1px solid var(--line);border-radius:12px;padding:3.3%;min-width:0}
+.card{border-left:4px solid var(--blue)}.card.teal{border-left-color:var(--teal)}.card.amber{border-left-color:var(--amber)}.card.slate{border-left-color:#8294a4}
+.card b,.minis b,.tools b,.note b{display:block;color:var(--navy);font-size:clamp(12px,1vw,16px);margin-bottom:8px}
+.minis article{padding:5% 7%}.minis p{font-size:clamp(9px,.78vw,12px)}
+.callout{background:var(--tealL);border-radius:10px;padding:1.8% 2.2%;text-align:center;color:var(--tealD);font-weight:700;font-size:clamp(10px,.9vw,14px)}
+.callout.dark{background:var(--navy);color:#fff}
+.band{border-radius:12px;padding:1.5% 2%;display:flex;flex-direction:column;gap:5%;}.band.offline{background:#f0f4f7}.band.online{background:#eef4f5}.band label{font-size:clamp(9px,.72vw,12px);font-weight:800;letter-spacing:.08em;color:var(--blueD)}
+.flow{display:flex;align-items:stretch;justify-content:center;gap:.65%;width:100%}.flow .node{flex:1}
+.flow i{font-style:normal;align-self:center;color:#8d9ba8;font-size:clamp(15px,1.4vw,22px);font-weight:800}
+.node{border:1px solid var(--line);background:#fff;border-radius:10px;padding:2% 1.2%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-width:0}
+.node b{font-size:clamp(10px,.92vw,15px);color:var(--navy);margin-bottom:6px}.node small{font-size:clamp(8px,.72vw,11px);line-height:1.4;color:var(--muted)}.node.blue{background:var(--blueL)}.node.teal{background:var(--tealL)}.node.amber{background:var(--amberL)}.node.slate{background:var(--pale)}.node em{font-style:normal;font-size:9px;color:var(--tealD);margin-bottom:5px}
+.bridge{text-align:center;color:var(--tealD);font-weight:700;font-size:clamp(9px,.8vw,13px);margin:0}
+.shared{align-self:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:1% 2%;font-size:clamp(9px,.75vw,12px);font-weight:700;color:var(--muted)}
+.agents{height:100%}.agent{background:#fff;border:1px solid var(--line);border-radius:13px;padding:3.5%;min-width:0}.agent label,.demos label{font-size:9px;font-weight:800;letter-spacing:.1em;padding:5px 10px;border-radius:30px;background:var(--blueL);color:var(--blueD)}.agent.analyst label{background:var(--tealL);color:var(--tealD)}
+.agent h3{margin:14px 0 10px}.agent .input{font-weight:700;color:var(--muted);margin-bottom:12px}.agent ol{margin:0;padding-left:20px}.agent li{padding:6px 0;font-size:clamp(9px,.82vw,13px);line-height:1.45}.agent li b{color:var(--navy)}
+.builder-flow .node{min-height:185px}.note{padding:2% 2.5%}.note p{font-size:clamp(9px,.8vw,13px)}
+.layers{display:flex;flex-direction:column;gap:2%}.layer{display:grid;grid-template-columns:1.25fr 2fr 4.2fr 1fr;align-items:center;gap:2%;border-radius:11px;padding:1.6% 2%;min-height:105px}.layer.blue{background:var(--blueL)}.layer.teal{background:var(--tealL)}.layer.amber{background:var(--amberL)}.layer label{font-size:clamp(11px,1vw,16px);font-weight:800;color:var(--navy)}.layer b{font-size:clamp(11px,.95vw,15px);color:var(--navy)}.layer p{font-size:clamp(9px,.78vw,12px)}.layer code{justify-self:end;background:#fff;padding:6px 9px;border-radius:6px;color:var(--blueD)}
+.loop{background:var(--tealL);color:var(--tealD);padding:1.7%;text-align:center;border-radius:10px;font-weight:700;font-size:clamp(10px,.88vw,14px)}
+.tools article{padding:4%}.tools code{display:inline-block;background:var(--blueL);padding:5px 7px;border-radius:5px;color:var(--blueD);font-size:clamp(8px,.7vw,11px);margin-bottom:8px}.tools p{font-size:clamp(8px,.7vw,11px)}
+.dark-callout{background:var(--navy);color:#fff;border-radius:12px;padding:2.1% 2.6%;display:flex;align-items:center;gap:3%}.dark-callout strong{color:#d7e6ef;min-width:14%}.dark-callout span{font-size:clamp(10px,.88vw,14px);line-height:1.5}
+.demos article{background:#fff;border:1px solid var(--line);border-radius:13px;padding:3.5%}.demos h3{margin:12px 0}.screenshot{height:190px;border:2px dashed #b9c7d2;border-radius:10px;background:#fafbfc;display:flex;align-items:center;justify-content:center;color:#8493a1;font-size:clamp(13px,1.3vw,20px);font-weight:800;margin-bottom:12px}.demos p{font-size:clamp(9px,.8vw,13px)}
+.metrics article{display:flex;align-items:center;gap:6%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4%}.metrics strong{font-size:clamp(24px,2.1vw,34px);color:var(--blueD)}.metrics span{font-size:clamp(9px,.8vw,13px);font-weight:700;color:var(--ink)}
+.note p{line-height:1.65}.takeaways article{text-align:center;background:#fff;padding:5%}.takeaways b{display:block;color:var(--tealD);font-size:clamp(14px,1.2vw,19px);margin-bottom:8px}
+.cover{background:#f8fafc}.cover .kicker,.close .kicker{display:inline-block;background:#eaf0f4;color:var(--blueD);padding:7px 13px;border-radius:30px}.cover h1{white-space:pre-line;font-size:clamp(34px,3.4vw,56px);margin-top:7%;line-height:1.28}.cover .subtitle{font-size:clamp(15px,1.25vw,21px);color:var(--blueD);font-weight:700;margin-top:2%}.cover .lead{font-size:clamp(13px,1.08vw,18px);color:var(--muted);margin-top:8%;line-height:1.7}
+.close h1{font-size:clamp(28px,2.6vw,42px);white-space:pre-line;margin-top:5%}.close h2{font-size:clamp(19px,1.8vw,28px);color:var(--navy);margin-top:6%}
+.footnote{font-size:clamp(8px,.72vw,11px);color:var(--muted);text-align:center;margin-top:auto}
+.nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#26394ddf;color:#fff;padding:7px 12px;border-radius:99px;font-size:12px}
+.nav button{border:0;border-radius:99px;padding:6px 12px;background:#fff;color:var(--navy);font-weight:700;cursor:pointer}.nav button:disabled{opacity:.35;cursor:default}
+.counter{min-width:54px;text-align:center}.page{position:absolute;right:3%;bottom:2%;font-size:10px;color:#8795a2}
+@media(max-width:760px){body{overflow:auto}.deck{height:auto;min-height:100vh;padding:8px}.slide{width:100%;height:auto;min-height:90vh;aspect-ratio:auto;padding:24px 18px 58px}.content{height:auto}.flow{flex-wrap:wrap}.flow .node{min-width:28%}.grid4,.grid3,.grid2{grid-template-columns:1fr}.layer{grid-template-columns:1fr;gap:5px}.nav{position:sticky;bottom:8px}.footnote{margin-top:12px}}
+@media print{html,body{overflow:visible;background:#fff}.deck{height:auto;display:block;padding:0}.slide{display:block!important;width:100%;height:auto;aspect-ratio:16/9;box-shadow:none;border-radius:0;page-break-after:always}.nav{display:none}}
+
+.artifact-content,.why-content{gap:2%}.artifact-grid{grid-template-columns: .92fr 1.08fr;min-height:0;flex:1}.tree-card{padding:2.5% 3%;overflow:hidden}.tree-card label,.topic-preview label,.compare-flow label{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--blueD);background:var(--blueL);border-radius:30px;padding:5px 10px;margin-bottom:9px}.tree-card pre{font:clamp(8px,.72vw,11px)/1.42 Consolas,Monaco,monospace;color:var(--ink);white-space:pre;overflow:hidden;margin:0 0 7px}.tree-card small{font-size:clamp(7px,.64vw,10px);color:var(--muted)}.artifact-right{display:flex;flex-direction:column;gap:2%;min-width:0}.artifact-files{display:grid;grid-template-columns:1fr 1fr;gap:7px}.artifact-files article{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}.artifact-files code{font-size:clamp(8px,.72vw,11px);font-weight:800;color:var(--blueD)}.artifact-files p{font-size:clamp(7px,.64vw,10px);margin-top:4px}.topic-preview{background:#fff;border:1px solid var(--line);border-radius:10px;padding:2.4%;min-width:0}.topic-preview label{background:var(--amberL);color:#8d6d40}.topic-preview h3{font-size:clamp(10px,.86vw,14px);margin:2px 0 6px}.topic-preview b{font-size:clamp(8px,.68vw,11px);color:var(--tealD)}.topic-preview p{font-size:clamp(7px,.65vw,10px);margin:3px 0 6px}.compare-flow article{padding:2.2%;border:1px solid var(--line);border-radius:10px;background:#f1f4f6;min-width:0}.compare-flow article.wiki{background:var(--tealL)}.compare-flow label{margin-bottom:7px}.compare-flow .wiki label{background:#fff;color:var(--tealD)}.mini-flow{display:flex;align-items:center;justify-content:space-between;gap:4px}.mini-flow span{flex:1;background:#fff;border:1px solid var(--line);border-radius:7px;text-align:center;padding:7px 3px;font-size:clamp(8px,.7vw,11px);font-weight:700;color:var(--navy)}.mini-flow small{font-size:clamp(7px,.58vw,9px);font-weight:400;color:var(--muted)}.mini-flow i{font-style:normal;color:var(--muted);font-size:14px}.compare-table{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.2% 1.8%;display:flex;flex-direction:column;gap:3px}.compare-table>div{display:grid;grid-template-columns:1.25fr 2.7fr 3.1fr;gap:1%;align-items:center;padding:5px 7px;border-radius:5px}.compare-table>div:nth-child(odd):not(.thead){background:#f7f9fb}.compare-table .thead{font-weight:800;color:var(--navy);font-size:clamp(8px,.72vw,11px)}.compare-table b{font-size:clamp(8px,.68vw,11px);color:var(--blueD)}.compare-table span{font-size:clamp(7px,.65vw,10px);color:var(--muted);line-height:1.35}.tradeoff{background:var(--amberL);color:#8d6d40;border-radius:9px;padding:1.4% 2%;text-align:center;font-size:clamp(8px,.72vw,11px);font-weight:700}
+
+</style></head>
+<body><main class="deck"><section class="slide cover active" data-index="0"><div class="kicker">PROJECT DEFENSE</div><h1>OMA 产品文档
+知识库问答助手</h1><div class="subtitle">Builder 离线知识编译 · Analyst 在线自主检索</div><div class="lead">让分散的产品文档沉淀为可追溯知识，让 Agent 基于证据理解问题并给出回答。</div><div class="page">01 / 13</div></section><section class="slide  " data-index="1"><div class="kicker">01 / problem</div><h1>项目核心：把分散资料变成可信的产品知识</h1><div class="content">
+<div class="grid4">
+ <article class="card blue"><b>信息分散</b><p>操作说明、FAQ、发布文档分布在不同文件中；用户很难知道该查哪里。</p></article>
+ <article class="card teal"><b>版本差异</b><p>同一功能在不同版本中的入口和步骤可能不同，不能混用。</p></article>
+ <article class="card amber"><b>冲突与缺失</b><p>不同来源可能给出不一致信息，也可能没有覆盖用户所需条件。</p></article>
+ <article class="card slate"><b>出处要求</b><p>回答不只要给结论，还要能说明依据来自哪篇文档、哪一段原文。</p></article>
+</div>
+<h3>因此，系统需要具备四种能力</h3>
+<div class="grid4 minis">
+ <article><b>整理</b><p>跨文档提取并归并主题</p></article><article><b>区分</b><p>保留版本、条件与适用范围</p></article>
+ <article><b>核验</b><p>冲突保留双方证据，未知不猜测</p></article><article><b>回答</b><p>根据问题按需检索并引用原文</p></article>
+</div>
+<div class="callout">目标：形成一套可浏览、可复用、可追溯的主题知识底座，并由 Agent 基于证据回答。</div>
+</div><div class="page">02 / 13</div></section><section class="slide  " data-index="2"><div class="kicker">02 / overall architecture</div><h1>整体方案：离线 Builder 建知识，在线 Analyst 用知识</h1><div class="content">
+<div class="band offline"><label>OFFLINE · 离线阶段 / Builder Agent</label>
+ <div class="flow">
+  <div class="node blue"><b>原始文档</b><small>中文 MDX / MD<br>产品资料</small></div><i>→</i>
+  <div class="node"><b>Loader</b><small>静态切分<br>保留原始行号</small></div><i>→</i>
+  <div class="node teal"><b>Builder Agent</b><small>Extract<br>Analyze · Organize</small></div><i>→</i>
+  <div class="node amber"><b>知识快照</b><small>Claims · Evidence<br>Topics · Conflicts</small></div>
+ </div>
+</div>
+<p class="bridge">同一份知识快照，作为离线产物与在线检索依据</p>
+<div class="band online"><label>ONLINE · 在线阶段 / Analyst Agent</label>
+ <div class="flow">
+  <div class="node"><b>用户问题</b><small>自然语言<br>多轮上下文</small></div><i>→</i>
+  <div class="node teal"><b>Analyst Agent</b><small>自主判断<br>选择检索工具</small></div><i>→</i>
+  <div class="node blue"><b>KnowledgeService</b><small>只读工具<br>按需读取知识</small></div><i>→</i>
+  <div class="node amber"><b>证据回答</b><small>操作建议<br>[E] 原文引用</small></div>
+ </div>
+</div>
+<div class="shared">统一 LLM Client：Builder / Analyst 可独立配置模型，共用协议适配与调用接口</div>
+</div><div class="page">03 / 13</div></section><section class="slide  " data-index="3"><div class="kicker">03 / two-agent design</div><h1>两个 Agent 的分工：一个负责“建知识”，一个负责“用知识”</h1><div class="content">
+<div class="grid2 agents">
+ <article class="agent builder"><label>BUILDER</label><h3>Builder Agent · 离线知识编译</h3><p class="input">输入：原始产品文档（MDX / MD）</p>
+  <ol><li><b>提取事实</b>：把规则、步骤、条件拆成原子 Claim，并绑定 Evidence。</li>
+  <li><b>分析复核</b>：检查证据与版本，识别冲突；证据不足标记 unknown。</li>
+  <li><b>组织主题</b>：将 Claims 归并为 Topics，生成摘要、分节和关联。</li>
+  <li><b>发布快照</b>：Python 校验结构与原文定位，生成 Wiki / JSON 快照。</li></ol>
+ </article>
+ <article class="agent analyst"><label>ANALYST</label><h3>Analyst Agent · 在线自主检索</h3><p class="input">输入：用户问题 + 当前会话上下文</p>
+  <ol><li><b>理解问题</b>：识别用户场景、版本和需要补充的条件。</li>
+  <li><b>选择工具</b>：按需调用 read_index / search_wiki / read_topic。</li>
+  <li><b>核验原文</b>：必要时调用 read_source，检查关键证据。</li>
+  <li><b>生成回答</b>：给出下一步操作、适用范围和 Evidence 引用。</li></ol>
+ </article>
+</div>
+<div class="callout">两个角色通过同一知识快照衔接；Builder 产出结构化知识，Analyst 在用户提问时按需读取。</div>
+</div><div class="page">04 / 13</div></section><section class="slide  " data-index="4"><div class="kicker">04 / offline builder</div><h1>离线阶段：Builder 如何把原始文档编译成 Wiki</h1><div class="content">
+<div class="flow builder-flow">
+ <div class="node blue"><em>01</em><b>Loader</b><small>静态读取 MDX / MD<br>按标题切分小节<br>保留来源与原始行号</small></div><i>→</i>
+ <div class="node teal"><em>02</em><b>Extractor</b><small>提取事实、规则、步骤<br>生成 Claim<br>每条绑定 Evidence ID</small></div><i>→</i>
+ <div class="node amber"><em>03</em><b>Analyzer</b><small>复核 Claim 与证据<br>识别真实冲突<br>不足的内容标记 unknown</small></div><i>→</i>
+ <div class="node blue"><em>04</em><b>Organizer</b><small>归并为主题 Topic<br>生成摘要、别名、分节<br>建立主题关联</small></div><i>→</i>
+ <div class="node slate"><em>05</em><b>Publish</b><small>Python 校验 ID / 行号 / 摘录<br>渲染 Markdown 与 JSON<br>发布知识快照</small></div>
+</div>
+<div class="note"><b>当前实现口径</b><p>实际编译链路为 Extractor → Analyzer → Organizer → Publish；Resolver 没有作为独立阶段落地，不把它画成已完成模块。</p></div>
+<div class="callout">关键原则：有依据才形成 Claim；版本差异并列保留；冲突保留双方证据；未知不作为事实发布。</div>
+</div><div class="page">05 / 13</div></section><section class="slide" data-index="5"><div class="kicker">05 / builder output</div><h1>Builder 的实际产出：一份可浏览、可追溯的 Wiki 快照</h1><div class="content artifact-content">
+<div class="grid2 artifact-grid">
+ <article class="note tree-card"><label>目录结构示意</label><pre>data/&lt;space&gt;/
+├─ raw/&lt;source_id&gt;/r1.mdx
+├─ sources.json
+├─ staging/evidence.json
+├─ cache/&lt;source_id&gt;/&lt;key&gt;.json
+├─ snapshots/KB-001/
+│  ├─ manifest.json
+│  ├─ claims.json
+│  ├─ evidence.json
+│  ├─ conflicts.json
+│  ├─ topics.json
+│  └─ wiki/
+│     ├─ _index.md
+│     ├─ _schema.md / SKILL.md
+│     └─ topics/Txx.md
+└─ current.json</pre><small>路径按当前代码的数据布局；快照编号按实际构建递增。</small></article>
+ <div class="artifact-right">
+  <div class="artifact-files">
+   <article><code>claims.json</code><p>结构化事实；唯一事实源</p></article>
+   <article><code>evidence.json</code><p>原文摘录、来源与行号</p></article>
+   <article><code>topics.json</code><p>主题、别名、分节与关联</p></article>
+   <article><code>conflicts.json</code><p>冲突 Claim 与原因</p></article>
+   <article><code>manifest.json</code><p>模型、覆盖数量与校验结果</p></article>
+  </div>
+  <article class="topic-preview"><label>Topic 页面结构示意</label><h3># {主题名称} · Topic ID：Txx</h3><b>摘要</b><p>- {一条独立事实} [supported] 证据：[Exxxx]</p><b>主题分节 / 适用版本 / 关联主题</b><p>- {另一条事实}（版本：{原文明确版本}）[supported] 证据：[Exxxx]</p></article>
+ </div>
+</div>
+<div class="callout">claims.json 是唯一事实源；Topic Markdown 由 Claims 与主题结构生成。示例字段仅说明格式，现场请打开当前快照中的真实 Topic。</div>
+</div><div class="page">06 / 13</div></section><section class="slide" data-index="6"><div class="kicker">06 / why llm wiki</div><h1>为什么先编译知识，而不是每次直接把文档交给 LLM？</h1><div class="content why-content">
+<div class="grid2 compare-flow">
+ <article class="direct"><label>直接文档问答</label><div class="mini-flow"><span>原始文档<br><small>每次提问</small></span><i>→</i><span>LLM 现场阅读<br><small>临时找关系</small></span><i>→</i><span>生成回答<br><small>依赖本轮上下文</small></span></div></article>
+ <article class="wiki"><label>LLM Wiki（本方案）</label><div class="mini-flow"><span>原始文档<br><small>一次接入</small></span><i>→</i><span>Builder 编译<br><small>沉淀知识</small></span><i>→</i><span>Analyst 检索<br><small>按需读取</small></span></div></article>
+</div>
+<div class="compare-table"><div class="thead"><span>对比维度</span><span>直接文档问答</span><span>LLM Wiki（本方案）</span></div>
+ <div><b>知识关系</b><span>每次提问时临时判断</span><span>提前归并到 Topic，形成可浏览主题</span></div>
+ <div><b>版本与冲突</b><span>依赖模型当次上下文识别</span><span>Claim 记录适用范围；Conflict 保留双方依据</span></div>
+ <div><b>原文追溯</b><span>需要再次查找对应段落</span><span>通过 Evidence ID 定位来源、小节和行号</span></div>
+ <div><b>知识复用</b><span>问答结果为主，可能重复阅读原文</span><span>同一快照可被多轮问答与知识浏览复用</span></div>
+ <div><b>在线负担</b><span>可能反复携带较多原始上下文</span><span>Analyst 按问题读取相关主题与证据</span></div>
+</div>
+<div class="tradeoff">取舍：增加离线编译与更新成本；更适合持续积累、跨文档、反复问答的产品知识场景。它不保证 LLM 自动正确，仍需校验与评测。</div>
+</div><div class="page">07 / 13</div></section><section class="slide  " data-index="7"><div class="kicker">08 / knowledge model</div><h1>知识底座：原文、结构化事实与主题 Wiki 三层组织</h1><div class="content">
+<div class="layers">
+ <div class="layer blue"><label>原文层</label><b>SourceDocument + Evidence</b><p>保存原始文档与定位信息。Evidence 记录 source_id、版本、小节、起止行号和原文摘录。</p><code>E0003</code></div>
+ <div class="layer teal"><label>结构化知识层</label><b>Claim + Conflict</b><p>Claim 保存事实文本、适用版本 / 条件、状态和 evidence_ids；Conflict 关联相互矛盾的 Claims。</p><code>C0007 / CF01</code></div>
+ <div class="layer amber"><label>主题组织层</label><b>Topic + Wiki Markdown</b><p>Topic 包含标题、别名、摘要、分节与关联主题；Markdown 由结构化数据生成。</p><code>T03</code></div>
+</div>
+<div class="callout dark">claims.json 是唯一事实源；Wiki Markdown 由 Claims 与 Topic 结构生成，避免维护两套事实。</div>
+</div><div class="page">08 / 13</div></section><section class="slide  " data-index="8"><div class="kicker">09 / online analyst</div><h1>在线阶段：Analyst 不是固定召回，而是自主检索的 Agent Loop</h1><div class="content">
+<div class="flow">
+ <div class="node blue"><b>用户问题</b><small>问题 / 版本 / 条件</small></div><i>→</i>
+ <div class="node teal"><b>模型判断</b><small>选择下一步工具</small></div><i>→</i>
+ <div class="node blue"><b>工具执行</b><small>KnowledgeService</small></div><i>→</i>
+ <div class="node amber"><b>结果回传</b><small>加入会话上下文</small></div><i>→</i>
+ <div class="node teal"><b>继续判断</b><small>充分则回答</small></div>
+</div>
+<div class="loop">如果证据还不充分：把工具结果交回模型，再决定是否继续检索；证据充分时停止。</div>
+<div class="grid4 tools">
+ <article><code>read_index</code><b>读取主题索引</b><p>了解知识库有哪些主题</p></article>
+ <article><code>search_wiki</code><b>关键词定位</b><p>主题较多时快速定位</p></article>
+ <article><code>read_topic</code><b>读取主题详情</b><p>查看 Claim、版本、状态和 Evidence ID</p></article>
+ <article><code>read_source</code><b>回查原文</b><p>核对标题、小节、行号和摘录</p></article>
+</div>
+<p class="footnote">多轮对话复用上下文；工具轮次受上限约束。Agent 自主决定调用什么、调用几次，不把流程简化为单次问答。</p>
+</div><div class="page">09 / 13</div></section><section class="slide  " data-index="9"><div class="kicker">10 / answer quality</div><h1>回答如何可信：版本、冲突、未知与引用都要有约束</h1><div class="content">
+<div class="grid2">
+ <article class="card blue"><b>版本不混用</b><p>V1 / V2 等适用范围明确标注；缺少版本信息时不擅自推断。</p></article>
+ <article class="card amber"><b>冲突不选边</b><p>同一范围内结论不一致时，保留双方 Claim 与 Evidence，说明冲突。</p></article>
+ <article class="card teal"><b>未知不编造</b><p>证据不足时说明已知与未知，必要时向用户补问条件。</p></article>
+ <article class="card slate"><b>引用可核查</b><p>答案中的 [Exxxx] 必须出现在本轮工具返回中，并能回到原文。</p></article>
+</div>
+<div class="dark-callout"><strong>引用回溯</strong><span>答案 [E0003]　 →　 read_source 按 Evidence ID 读取　 →　 原文行号定位来源段落</span></div>
+<div class="callout">工程保护：只读工具白名单 · 参数校验 · 路径穿越拒绝 · 输出限制 · 工具轮次上限 · Python 引用核查</div>
+</div><div class="page">10 / 13</div></section><section class="slide  " data-index="10"><div class="kicker">11 / product surfaces</div><h1>产品呈现：同一套知识能力的不同交互界面</h1><div class="content">
+<div class="grid2 demos">
+ <article><label>LOCAL WEB</label><h3>本地 Streamlit 界面</h3><div class="screenshot">在这里插入界面截图</div><p>展示提问、Agent 回答、引用与工具轨迹</p></article>
+ <article><label>OMA CONSOLE</label><h3>OMA Console 界面</h3><div class="screenshot">在这里插入界面截图</div><p>展示通过 MCP 调用知识工具的交互过程</p></article>
+</div>
+<div class="callout">界面是产品的呈现方式；答辩重点仍是 Builder 如何整理知识，以及 Analyst 如何基于知识自主检索。</div>
+</div><div class="page">11 / 13</div></section><section class="slide  " data-index="11"><div class="kicker">12 / validation</div><h1>验证结果：核心知识编译与检索链路已真实跑通</h1><div class="content">
+<div class="grid3 metrics">
+ <article><strong>9 / 9</strong><span>P01–P09 程序检查通过</span></article>
+ <article><strong>0</strong><span>未验证引用（强化 Prompt 后）</span></article>
+ <article><strong>41</strong><span>单元测试通过</span></article>
+</div>
+<div class="grid2">
+ <article class="note"><b>这些数字代表什么？</b><p>程序检查：引用命中预期来源，且能回到原文。<br>语义复核：仍标记 <code>pending_manual</code>，不代表自动判断正确。<br>评测范围：P01–P09 assessment 样题，不等于全量产品知识准确率。</p></article>
+ <article class="note"><b>知识覆盖的实际口径</b><p>oma-docs 全量接入 64 篇文档（docs/zh 全部 MDX / MD），编译产出 933 条 Claim、51 个主题、369 条 Evidence。展示时以当前快照 manifest.coverage 为准。</p></article>
+</div>
+<div class="callout">真实模型环境：narrows-gateway + deepseek-v4.1-flash（OpenAI 兼容协议 + function calling）。</div>
+</div><div class="page">12 / 13</div></section><section class="slide close " data-index="12"><div class="kicker">TAKEAWAY</div><h1>Builder 把文档变成知识，
+Analyst 把知识变成有依据的答案。</h1><div class="content">
+<div class="grid3 takeaways">
+ <article><b>离线编译</b><p>跨文档提取、复核、组织</p></article>
+ <article><b>结构化沉淀</b><p>Claims / Evidence / Topics / Conflicts</p></article>
+ <article><b>在线检索</b><p>Agent 按需调用工具并核验引用</p></article>
+</div>
+<h2>谢谢，欢迎提问。</h2>
+</div><div class="page">13 / 13</div></section></main>
+<div class="nav"><button id="prev">← 上一页</button><span class="counter" id="counter">01 / 13</span><button id="next">下一页 →</button></div>
+<script>
+const slides=[...document.querySelectorAll('.slide')];let idx=0;
+function show(n){idx=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===idx));document.getElementById('counter').textContent=String(idx+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');document.getElementById('prev').disabled=idx===0;document.getElementById('next').disabled=idx===slides.length-1;}
+document.getElementById('prev').addEventListener('click',()=>show(idx-1));document.getElementById('next').addEventListener('click',()=>show(idx+1));
+document.addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();show(idx+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(idx-1)}if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)});
+show(0);
+</script></body></html>
